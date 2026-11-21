@@ -56,7 +56,7 @@ document.getElementById('panelToggle').onclick = function () {
 <div id="livebadge"><i></i>RENDER EN VIVO<span>· PBR · BLOOM · ACES</span></div>
 </details></div>
 <div id="pad"><span></span><button data-k="w">▲</button><span></span><button data-k="a">◀</button><button data-k="s">▼</button><button data-k="d">▶</button></div>
-<div id="hint"><b>Vista general:</b> arrastra para girar, rueda para acercar. <b>Encuadre:</b> Aérea (dron), Calle (a pie) o Foto (fachada). <b>Ambiente:</b> Día, Atardecer u Noche. Elige una persona del panel y toca el piso para colocarla. <b>Modo eliminar:</b> toca una persona para quitarla (Supr quita la última). <b>Recorrer:</b> WASD o flechas, arrastra para mirar, <b>Shift</b> corre, <b>Espacio</b> salta y <b>V</b> cambia entre 1ª y 3ª persona (en 3ª, la rueda acerca o aleja la cámara).</div>
+<div id="hint"><b>Vista general:</b> arrastra para girar, rueda para acercar. <b>Encuadre:</b> Aérea (dron), Calle (a pie) o Foto (fachada). <b>Ambiente:</b> Día, Atardecer u Noche. Elige una persona del panel y toca el piso para colocarla. <b>Modo eliminar:</b> toca una persona para quitarla (Supr quita la última). <b>Recorrer:</b> WASD o flechas, arrastra para mirar, <b>Shift</b> corre, <b>Espacio</b> salta, mantén <b>C</b> para agacharte y pulsa <b>V</b> para cambiar entre 1ª y 3ª persona (en 3ª, la rueda acerca o aleja la cámara).</div>
 <script src="vendor/three.min.js"></script>
 <script src="vendor/EffectComposer.js"></script>
 <script src="vendor/CopyShader.js"></script>
@@ -73,15 +73,15 @@ document.getElementById('panelToggle').onclick = function () {
 <script src="js/03-edificio.js?v=3"></script>
 <script src="js/04-entorno.js?v=3"></script>
 <script src="js/04b-cerco-verde.js?v=3"></script>
-<script src="js/05-personas.js?v=3"></script>
-<script src="js/06-colocacion.js?v=3"></script>
-<script src="js/07-navegacion.js?v=3"></script>
-<script src="js/features.js?v=3"></script>
+<script src="js/05-personas.js?v=4"></script>
+<script src="js/06-colocacion.js?v=4"></script>
+<script src="js/07-navegacion.js?v=4"></script>
+<script src="js/features.js?v=4"></script>
 <script src="js/08-calidad.js?v=3"></script>
-<script src="js/salto.js?v=3"></script>
-<script src="js/jugador.js?v=3"></script>
+<script src="js/salto.js?v=4"></script>
+<script src="js/jugador.js?v=4"></script>
 <script src="https://cdn.socket.io/4.8.1/socket.io.min.js"></script>
-<script src="js/multiplayer.js?v=3"></script>
+<script src="js/multiplayer.js?v=4"></script>
 <script>window.addEventListener('load',()=>setTimeout(()=>document.getElementById('loader').classList.add('done'),3500));</script>
 <script>if(window.THREE){populate();}else{document.getElementById('loader').innerHTML='<div class="l-title" style="color:#ff7a70">No se pudo cargar Three.js</div><div class="l-sub">Verifica que la carpeta vendor/ esté completa y recarga.</div>';}</script>
 </body></html>

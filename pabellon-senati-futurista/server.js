@@ -63,7 +63,7 @@ io.use((socket, next) => {
 });
 
 io.on('connection', socket => {
-  const player = { id: socket.id, username: socket.data.username, x: 1.2, y: 0, z: 0, yaw: -Math.PI / 2 };
+  const player = { id: socket.id, username: socket.data.username, x: 1.2, y: 0, z: 0, yaw: -Math.PI / 2, crouch: false };
   players.set(socket.id, player);
   socket.emit('world:init', { selfId: socket.id, players: [...players.values()], history: history.slice(-50) });
   socket.broadcast.emit('player:joined', player);
@@ -82,8 +82,10 @@ io.on('connection', socket => {
     lastMove = now;
     const look = cleanLook(v.look);
     if (look) player.look = look;
-    Object.assign(player, { x: clamp(v.x, -200, 200), y: clamp(v.y, -1, 6), z: clamp(v.z, -200, 200), yaw: v.yaw % (Math.PI * 2) });
-    socket.broadcast.volatile.emit('player:moved', player);
+    const crouch = v.crouch === true;
+    const poseChanged = crouch !== player.crouch;
+    Object.assign(player, { crouch, x: clamp(v.x, -200, 200), y: clamp(v.y, -1, 6), z: clamp(v.z, -200, 200), yaw: v.yaw % (Math.PI * 2) });
+    (poseChanged ? socket.broadcast : socket.broadcast.volatile).emit('player:moved', player);
   });
 
   socket.on('chat:send', raw => {

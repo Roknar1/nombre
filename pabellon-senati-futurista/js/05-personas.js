@@ -15,15 +15,28 @@ function person(type,seated){const T=TY[type],p=new THREE.Group(),skin=[0xf1c9a5
 /* personas más realistas */
 const cyl=(a,b,h,s=10)=>new THREE.CylinderGeometry(a,b,h,s),SP=new THREE.SphereGeometry(1,14,12);
 const TY2={alumno:{top:0x1b4fd8,bot:0x0e0f12,h:1.68},profesor:{top:0xe9edf2,bot:0x2b2e36,h:1.78},persona:{top:0xd9822b,bot:0x3a5a8c,h:1.7},limpieza:{top:0x2fa24f,bot:0x1d7a3b,h:1.68},deportista:{top:0xd62f2f,bot:0x14161a,h:1.7},mecanico:{top:0x2f3b52,bot:0x2f3b52,h:1.7}};let logoMat=null;
-/* `look` (opcional) fija el aspecto: {skin,hair,fem,pack,scale}. Sin él cada persona sale aleatoria (como antes).
+/* `look` (opcional) fija el aspecto: {skin,hair,fem,pack,scale,articulated}. Sin él cada persona sale aleatoria (como antes).
    Lo usa jugador.js para que tu avatar (y los de otros jugadores) se vean siempre igual. */
 const SKINS=[0xf1c9a5,0xd9a47a,0xb97a52,0x8a5a3a],HAIRS=[0x14110f,0x2b1d12,0x4a3524,0x777777];
 function person(type,seated,look){look=look||{};const T=TY2[type],p=new THREE.Group(),sk=look.skin!==undefined?look.skin:SKINS[Math.random()*4|0],hc=look.hair!==undefined?look.hair:HAIRS[Math.random()*4|0],fem=look.fem!==undefined?look.fem:Math.random()<.4;
  const mk=(g,c,x,y,z,par=p,sx=1,sy=1,sz=1)=>{const m=new THREE.Mesh(g,PM(c));m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;par.add(m);return m};
- const hy=seated?.5:.82,legs=[],arms=[];
+ const hy=seated?.5:.82,legs=[],arms=[],knees=[],feet=[];
  for(const k of[-1,1]){const l=new THREE.Group();l.position.set(k*.1,hy,0);p.add(l);
   if(seated){mk(cyl(.075,.065,.44),T.bot,0,0,.22,l).rotation.x=Math.PI/2;mk(cyl(.065,.055,.46),T.bot,0,-.24,.42,l);mk(bg,0xf2f2f2,0,-.49,.48,l,.12,.06,.26)}
-  else{mk(cyl(.08,.06,.8),T.bot,0,-.4,0,l);mk(bg,type=='alumno'?0xf2f2f2:0x1a1a1a,0,-.79,.04,l,.12,.07,.27)}legs.push(l);
+  else{
+   const shoe=type==='alumno'?0xf2f2f2:0x1a1a1a;
+   if(look.articulated){
+    const knee=new THREE.Group();knee.position.y=-.4;l.add(knee);knees.push(knee);
+    const foot=new THREE.Group();foot.position.y=-.39;knee.add(foot);feet.push(foot);
+    mk(cyl(.08,.07,.4),T.bot,0,-.2,0,l);
+    mk(cyl(.071,.06,.42),T.bot,0,-.19,0,knee);
+    mk(bg,shoe,0,0,.04,foot,.12,.07,.27);
+   }else{
+    mk(cyl(.08,.06,.8),T.bot,0,-.4,0,l);
+    mk(bg,shoe,0,-.79,.04,l,.12,.07,.27);
+   }
+  }
+  legs.push(l);
   const a=new THREE.Group();a.position.set(k*.26,hy+.5,0);p.add(a);mk(cyl(.058,.052,.24),T.top,0,-.12,0,a);mk(cyl(.042,.036,.3),sk,0,-.38,0,a);if(seated)a.rotation.x=-.8;arms.push(a)}
  mk(cyl(.2,.17,.62,14),T.top,0,hy+.3,0,p,1,1,.62);mk(cyl(.05,.05,.1),sk,0,hy+.64,0);mk(SP,sk,0,hy+.78,0,p,.105,.125,.115);
  mk(SP,hc,0,hy+.8,-.015,p,.112,.12,.12);if(fem)mk(cyl(.1,.09,.28),hc,0,hy+.62,-.08,p,1,1,.7);
@@ -35,7 +48,7 @@ function person(type,seated,look){look=look||{};const T=TY2[type],p=new THREE.Gr
  if(type=='profesor')mk(bg,0x7a1f1f,0,hy+.38,.12,p,.05,.28,.02);
  p.scale.setScalar(T.h/1.7*(look.scale!==undefined?look.scale:.95+Math.random()*.1));
  if(look.fem!==undefined&&fem)p.scale.x*=.92;                                          /* aspecto femenino elegido: hombros algo más estrechos (la gente aleatoria no cambia) */
- p.userData={legs,arms,type,seated};return p}
+ p.userData={legs,arms,knees,feet,type,seated};return p}
 const people=[],walkers=[];
 const cnt=()=>{document.getElementById('cnt').textContent=people.length+' personas';if(typeof updStats==='function')updStats()};
 function put(f,type,x,z,ry,seated){const p=person(type,seated);p.position.set(x,0,z);p.rotation.y=ry;g[f].add(p);people.push(p);cnt();return p}
@@ -56,5 +69,5 @@ function populate(){clearAll();
   walkers.push({p,z:0+Math.random()*6,a:-110,b:-42,x:fx,v:(.7+Math.random()*.5)*(Math.random()<.5?1:-1),t:Math.random()*6})}
  /* dos estudiantes conversando junto al ingreso */
  put(0,'alumno',2.6,-8.4,Math.PI/2,false);put(0,'persona',3.6,-8.1,-Math.PI/2,false)
-function animate(dt){for(const w of walkers){w.x+=w.v*dt;w.t+=dt*4;if(w.x>w.b){w.x=w.b;w.v=-Math.abs(w.v)}if(w.x<w.a){w.x=w.a;w.v=Math.abs(w.v)}
+function animate(dt){for(const w of walkers){if(w.activity){stepNpc(w,dt);continue}w.x+=w.v*dt;w.t+=dt*4;if(w.x>w.b){w.x=w.b;w.v=-Math.abs(w.v)}if(w.x<w.a){w.x=w.a;w.v=Math.abs(w.v)}
  w.p.position.set(w.x,0,w.z);w.p.rotation.y=w.v>0?Math.PI/2:-Math.PI/2;const s=Math.sin(w.t)*.6,u=w.p.userData;u.legs[0].rotation.x=s;u.legs[1].rotation.x=-s;u.arms[0].rotation.x=-s*.7;u.arms[1].rotation.x=s*.7}}

@@ -1,9 +1,9 @@
 /* modes + walking */
-let mode='orb';const P={x:1.2,z:0,y:0,fl:1,yaw:-Math.PI/2,pitch:0,sp:0,run:false},keys={};
+let mode='orb';const P={x:1.2,z:0,y:0,fl:1,yaw:-Math.PI/2,pitch:0,sp:0,run:false,crouch:false},keys={};
 const btn=id=>document.getElementById(id),setOn=id=>['vOrb','vTop','vWalk','vB1','vB2','vAerial','vStreet','vPhoto'].forEach(i=>btn(i).classList.toggle('on',i===id));
-function toOrbit(p,t,id){mode='orb';orbit.enabled=true;lamp.intensity=0;pad.style.display='none';view(p,t);setOn(id)}
+function toOrbit(p,t,id){mode='orb';P.crouch=false;keys.c=0;orbit.enabled=true;lamp.intensity=0;pad.style.display='none';view(p,t);setOn(id)}
 btn('vOrb').onclick=()=>toOrbit([46,13,20],[-12,2.5,-3],'vOrb');btn('vTop').onclick=()=>toOrbit([0,165,.1],[0,0,-5],'vTop');
-function walk(x,z,fl,yaw){mode='walk';orbit.enabled=false;lamp.intensity=.7;btn('cx').checked=false;g[1].position.y=3;Object.assign(P,{x,z,fl,yaw,pitch:0,y:fl==2?3:0,sp:0,run:false});mvx=mvz=0;setOn('vWalk');pad.style.display=matchMedia('(pointer:coarse)').matches?'grid':'none'}
+function walk(x,z,fl,yaw){mode='walk';orbit.enabled=false;lamp.intensity=.7;btn('cx').checked=false;g[1].position.y=3;Object.assign(P,{x,z,fl,yaw,pitch:0,y:fl==2?3:0,sp:0,run:false,crouch:false});keys.c=0;mvx=mvz=0;setOn('vWalk');pad.style.display=matchMedia('(pointer:coarse)').matches?'grid':'none'}
 btn('vWalk').onclick=()=>walk(1.2,0,1,-Math.PI/2);
 /* Encuadre cinematográfico */
 btn('vAerial').onclick=()=>toOrbit([120,150,185],[-10,0,-30],'vAerial');   /* dron alto: campus Independencia */
@@ -17,16 +17,21 @@ const OB=(typeof obstacles!=='undefined')?obstacles:[];
 const blocked=(x,z,f)=>cols[f].some(c=>x>c[0]-.28&&x<c[1]+.28&&z>c[2]-.28&&z<c[3]+.28)||OB.some(c=>x>c[0]-.32&&x<c[1]+.32&&z>c[2]-.32&&z<c[3]+.32);
 /* Caminar / correr: Shift = correr (solo hacia delante o de lado). La velocidad acelera y frena suave (inercia)
    y la diagonal ya no es más rápida. P.sp = velocidad actual (m/s), P.run = true mientras se corre de verdad. */
-const SPD_WALK=2.3,SPD_RUN=5.8;let mvx=0,mvz=0;
+const SPD_WALK=2.3,SPD_RUN=5.8,SPD_CROUCH=1.1;let mvx=0,mvz=0;
 function walkStep(dt){const fw=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0),st=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0);
  let ix=-Math.sin(P.yaw)*fw+Math.cos(P.yaw)*st,iz=-Math.cos(P.yaw)*fw-Math.sin(P.yaw)*st;const n=Math.hypot(ix,iz);if(n>1){ix/=n;iz/=n}
- const f=P.y>1.5?1:0,want=!!keys.shift&&fw>=0&&n>0,base=(want?SPD_RUN:SPD_WALK)*(fw<0&&!st?.7:1),k=1-Math.exp(-(n?9:14)*dt);
+ P.crouch=!!keys.c&&(!window.JUMP||window.JUMP.grounded);
+ const f=P.y>1.5?1:0,want=!P.crouch&&!!keys.shift&&fw>=0&&n>0;
+ const base=(P.crouch?SPD_CROUCH:want?SPD_RUN:SPD_WALK)*(fw<0&&!st?.7:1),k=1-Math.exp(-(n?9:14)*dt);
  mvx+=(ix*base-mvx)*k;mvz+=(iz*base-mvz)*k;
  const nx=P.x+mvx*dt,nz=P.z+mvz*dt;if(!blocked(nx,P.z,f))P.x=Math.max(-150,Math.min(150,nx));else mvx=0;if(!blocked(P.x,nz,f))P.z=Math.max(-175,Math.min(98,nz));else mvz=0;
  P.sp=Math.hypot(mvx,mvz);P.run=want&&P.sp>(SPD_WALK+SPD_RUN)/2;
  const zn=zones.find(q=>P.x>q[0]&&P.x<q[1]&&P.z*q[2]>CW&&P.z*q[2]<q[3]+1);if(zn){P.y=Math.max(0,Math.min(3,(zn[3]-P.z*zn[2])/5.4*3));P.fl=P.y>1.5?2:1}else P.y=P.fl==2?3:0;
  camera.position.set(P.x,P.y+1.65,P.z);camera.rotation.set(P.pitch,P.yaw,0,'YXZ')}
-const typingTarget=e=>e.target&&e.target.closest&&e.target.closest('input,textarea,select,[contenteditable="true"]');addEventListener('keydown',e=>{if(typingTarget(e))return;keys[e.key.toLowerCase()]=1;if(e.key.startsWith('Arrow'))e.preventDefault()});addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=0});
+const typingTarget=e=>e.target&&e.target.closest&&e.target.closest('input,textarea,select,[contenteditable="true"]');addEventListener('keydown',e=>{if(typingTarget(e))return;
+ const key=e.key.toLowerCase();
+ if(key==='c'&&(mode!=='walk'||e.ctrlKey||e.metaKey||e.altKey))return;
+ keys[key]=1;if(e.key.startsWith('Arrow'))e.preventDefault()});addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=0});
 pad.querySelectorAll('button').forEach(b=>{const k=b.dataset.k;b.onpointerdown=()=>keys[k]=1;b.onpointerup=b.onpointerleave=()=>keys[k]=0});
 let d0=null,drag=false;const cv=renderer.domElement;
 cv.addEventListener('pointerdown',e=>{d0={x:e.clientX,y:e.clientY};drag=false});
