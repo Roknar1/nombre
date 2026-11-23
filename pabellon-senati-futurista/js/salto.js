@@ -6,7 +6,7 @@
  const V0=4.6,G=14,MAXH=1.2;           /* impulso (m/s), gravedad (m/s²) → altura de salto ≈ V0²/2G ≈ 0.75 m */
  const J=window.JUMP={h:0,vy:0,grounded:true};
  const typing=e=>e.target&&e.target.closest&&e.target.closest('input,textarea,select,[contenteditable="true"]');
- function jump(){if(mode==='walk'&&J.grounded&&!keys.c){J.vy=V0;J.grounded=false}}
+ function jump(){if(mode==='walk'&&J.grounded){J.vy=V0;J.grounded=false}}
  addEventListener('keydown',e=>{
   if(e.code!=='Space'||typing(e))return;       /* escribiendo en el chat: la barra espaciadora es un espacio normal */
   if(mode!=='walk')return;                     /* fuera del recorrido no se toca el comportamiento del navegador */

@@ -47,7 +47,9 @@ const grassTex=tex(256,256,(c,w,h)=>{c.fillStyle='#4c8442';c.fillRect(0,0,w,h);
   for(let i=0;i<34;i++){c.fillStyle='rgba(28,56,24,.2)';c.beginPath();c.ellipse(Math.random()*w,Math.random()*h,6+Math.random()*18,4+Math.random()*10,Math.random()*3,0,7);c.fill()}});
 grassTex.wrapS=grassTex.wrapT=THREE.RepeatWrapping;grassTex.repeat.set(10,7);
 const gm=new THREE.MeshStandardMaterial({map:grassTex,roughness:1,metalness:0,envMapIntensity:.18});
-const lawn=(x0,x1,z0,z1)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(x1-x0,z1-z0),gm);m.rotation.x=-Math.PI/2;m.position.set((x0+x1)/2,-.1,(z0+z1)/2);m.receiveShadow=true;scene.add(m)};
+/* moveZone(i,dx,dz): reúne todo lo que se añadió a la escena desde el índice i en un grupo y lo desplaza (reubicar edificios según el plano) */
+function moveZone(i,dx,dz){const grp=new THREE.Group();scene.children.slice(i).forEach(o=>grp.add(o));grp.position.set(dx,0,dz);scene.add(grp);return grp}
+const lawn=(x0,x1,z0,z1,y=-.1,mat=gm)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(x1-x0,z1-z0),mat);m.rotation.x=-Math.PI/2;m.position.set((x0+x1)/2,y,(z0+z1)/2);m.receiveShadow=true;scene.add(m)};
 lawn(-127,-95,-158,42);        /* camellón de la pirámide */
 lawn(-62,-12,-66,-30);         /* parque */
 lawn(8,128,66,101);            /* franja de torres sur */
@@ -57,8 +59,8 @@ asphalt(-215,215,-186,-160,26);
 lineY(-215,215,-162.5,0xdcd9cf,.85,.35);lineY(-215,215,-183.5,0xdcd9cf,.85,.35);
 for(let x=-212;x<215;x+=16){lineY(x,x+8,-176.5,0xe8e9e6,.7,.3);lineY(x,x+8,-169.5,0xe8e9e6,.7,.3)}
 box(0x6f7a55,-215,215,0,.14,-174.4,-171.6);             /* separador de sentido */
-asphalt(-9,9,-160,4,9);                                 /* calzada de ingreso */
-lineX(-8.3,-158,-9.5,0xe3b93c,.9,.3);lineX(8.3,-158,-9.5,0xe3b93c,.9,.3);
+asphalt(-9,9,-160,8,9);                                 /* calzada de ingreso */
+lineX(-8.3,-158,6.5,0xe3b93c,.9,.3);lineX(8.3,-158,6.5,0xe3b93c,.9,.3);
 {const m=new THREE.Mesh(new THREE.PlaneGeometry(5.6,7),new THREE.MeshBasicMaterial({map:tex(128,192,(c)=>{c.clearRect(0,0,128,192);c.fillStyle='#f2f2f0';c.beginPath();c.moveTo(64,8);c.lineTo(116,88);c.lineTo(82,88);c.lineTo(82,184);c.lineTo(46,184);c.lineTo(46,88);c.lineTo(12,88);c.closePath();c.fill()}),transparent:true,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.set(0,.02,-138);scene.add(m)}  /* flecha pintada */
 asphalt(-175,175,60,66,24);                            /* pista sur */
 lineY(-175,175,61.1,0xe3b93c,.8,.28);lineY(-175,175,64.9,0xe3b93c,.8,.28);
@@ -558,19 +560,24 @@ lampPost(42,-68.5,0);lampPost(98,-68.5,Math.PI);
 obst(19,121,-99.2,-83.8);                        /* Centro de Formación N°2: sin atravesar muros */
 obst(-112,-24,-98,-70);       /* auditorio */
 obst(-124,-76,-62,-36);       /* comedor */
-obst(-82,-37,-5.8,5.8);       /* anexo Estudios Generales */
-obst(-88,26,26,50);           /* escuela de Artes Gráficas */
+obst(-125.4,-80.6,10.2,21.8);   /* anexo Estudios Generales (junto al pabellón; deja libre la escalera exterior oeste) */
+obst(-122,-8,30,54);           /* escuela de Artes Gráficas */
 obst(131,167,-155,57);        /* escuela de Mecánica de Mantenimiento */
 obst(58,70.4,-22,-9);         /* contenedores */
 
 /* ── CANCHA DE FÚTBOL (movida al flanco oeste, frente a la pirámide) ── */
 const fieldLineMat=new THREE.MeshBasicMaterial({color:0xf2f4ee,transparent:true,opacity:.92,depthWrite:false});
-const FC={x:-76,z:1};
+const FC={x:-93,z:-14},HL=30,HW=19;                                 /* centro de la cancha, mitad de largo y de ancho (60 × 38 m) */
+window.__cancha={x:FC.x,z:FC.z,hl:HL,hw:HW};
+const pitchTex=tex(256,256,(c,w,h)=>{for(let i=0;i<8;i++){c.fillStyle=i%2?'#4f8c45':'#437d39';c.fillRect(i*32,0,32,h)}noise(c,w,h,1200,.05,60,130)});   /* franjas de corte cada 8 m */
+pitchTex.wrapS=pitchTex.wrapT=THREE.RepeatWrapping;
+lawn(FC.x-HL-3,FC.x+HL+3,FC.z-HW-2,FC.z+HW+2,-.09,new THREE.MeshStandardMaterial({map:pitchTex,roughness:1,metalness:0,envMapIntensity:.18}));
 const line=(w,l,x,z)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,l),fieldLineMat);m.rotation.x=-Math.PI/2;m.position.set(x,.02,z);scene.add(m)};
-line(80,.32,FC.x,FC.z-24);line(80,.32,FC.x,FC.z+24);line(80,.32,FC.x,FC.z);line(.32,48.3,FC.x-40,FC.z);line(.32,48.3,FC.x+40,FC.z);
+line(2*HL,.32,FC.x,FC.z-HW);line(2*HL,.32,FC.x,FC.z+HW);line(.32,2*HW,FC.x,FC.z);line(.32,2*HW,FC.x-HL,FC.z);line(.32,2*HW,FC.x+HL,FC.z);
 {const ring=new THREE.Mesh(new THREE.RingGeometry(4.3,5,44),fieldLineMat);ring.rotation.x=-Math.PI/2;ring.position.set(FC.x,.02,FC.z);scene.add(ring);
  const dot=new THREE.Mesh(new THREE.CircleGeometry(.32,12),fieldLineMat);dot.rotation.x=-Math.PI/2;dot.position.set(FC.x,.02,FC.z);scene.add(dot);
- for(const s of[-1,1]){const bx=FC.x+s*40;line(.32,26,bx-s*10,FC.z-13);line(.32,26,bx-s*10,FC.z+13);line(10,.32,bx-s*5,FC.z-13);line(10,.32,bx-s*5,FC.z+13);line(10,.32,bx-s*10,FC.z);
+ for(const s of[-1,1]){const bx=FC.x+s*HL;line(.32,22,bx-s*10,FC.z);line(10,.32,bx-s*5,FC.z-11);line(10,.32,bx-s*5,FC.z+11);        /* área grande */
+   line(.32,10,bx-s*4,FC.z);line(4,.32,bx-s*2,FC.z-5);line(4,.32,bx-s*2,FC.z+5);                                                     /* área chica */
    const d=new THREE.Mesh(new THREE.CircleGeometry(.3,10),fieldLineMat);d.rotation.x=-Math.PI/2;d.position.set(bx-s*6.6,.02,FC.z);scene.add(d)}}
 const goalMat=new THREE.MeshStandardMaterial({color:0xf4f6f4,roughness:.35,metalness:.25,envMapIntensity:.7});
 function goalAt(x,flip){const gM=new THREE.Group();
@@ -578,12 +585,13 @@ function goalAt(x,flip){const gM=new THREE.Group();
   const bar=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,7.3,10),goalMat);bar.rotation.x=Math.PI/2;bar.position.set(0,2.32,0);bar.castShadow=true;gM.add(bar);
   [[-3.6],[3.6]].forEach(([dz])=>{const p=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,1.5,8),goalMat);p.rotation.z=Math.PI/2;p.position.set(flip*.75,.6,dz);gM.add(p)});
   gM.position.set(x,0,FC.z);gM.rotation.y=flip>0?0:Math.PI;scene.add(gM)}
-goalAt(FC.x-40,1);goalAt(FC.x+40,-1);
+goalAt(FC.x-HL,1);goalAt(FC.x+HL,-1);
 /* reflectores */
 function floodPole(x,z){cylM(S(0x333840,.6),.16,.22,10.5,x,5.25,z,8);box(0x333840,x-.9,x+.9,10.3,10.7,z-.3,z+.3);for(const dx of[-.6,0,.6])box(0xd8d8d5,x+dx-.18,x+dx+.18,10.0,10.32,z-.22,z+.22)}
-floodPole(FC.x-38,FC.z-22);floodPole(FC.x+38,FC.z+22);
+floodPole(FC.x-HL+2,FC.z-HW-1.5);floodPole(FC.x+HL-2,FC.z+HW+1.5);floodPole(FC.x+HL-2,FC.z-HW-1.5);floodPole(FC.x-HL+2,FC.z+HW+1.5);
 
 /* ── LOZA DEPORTIVA (volley, cemento gris) ──────────────── */
+const __zLoza=scene.children.length;
 asphalt(-33,-11,-14,18,8);
 {const cm=new THREE.MeshBasicMaterial({color:0xf2f4ee,transparent:true,opacity:.9,depthWrite:false});
  const L=(w,l,x,z)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,l),cm);m.rotation.x=-Math.PI/2;m.position.set(x,.02,z);scene.add(m)};
@@ -592,7 +600,9 @@ cylM(S(0xf2f2f2,.4),.09,.11,2.5,-22,1.25,-1.2,8);cylM(S(0xf2f2f2,.4),.09,.11,2.5
 {const net=new THREE.Mesh(new THREE.PlaneGeometry(8.6,.95),std({color:0x14161a,roughness:.9,transparent:true,opacity:.78,side:THREE.DoubleSide,envMapIntensity:.2}));net.position.set(-22,2.03,2);net.rotation.y=Math.PI/2;net.castShadow=true;scene.add(net);
  const top=new THREE.Mesh(new THREE.BoxGeometry(.06,.09,8.7),S(0xf2f2f2,.4));top.position.set(-22,2.52,2);scene.add(top)}
 
+moveZone(__zLoza,-20,-12);                                   /* plano: junto a la cancha, al este de ella y al oeste del eje del ingreso */
 /* ── ANEXO: Estudios Generales (bloque azul bajo) ─────────── */
+const __zAnexo=scene.children.length;
 box(0xe9ebed,-82,-37,0,4.4,-5.4,5.4);
 boxM(portalBlue,-82.4,-36.6,4.4,5.5,-5.8,5.8);
 {const ef=new THREE.Mesh(new THREE.PlaneGeometry(44,1),new THREE.MeshBasicMaterial({map:tex(1024,64,(c,w,h)=>{c.clearRect(0,0,w,h);c.fillStyle='#ffffff';c.font='700 46px "Barlow Condensed",Arial Narrow,Arial';c.textAlign='center';c.textBaseline='middle';c.fillText('ESTUDIOS GENERALES',w/2,h/2+2)}),transparent:true}));ef.position.set(-59.5,4.95,5.85);scene.add(ef)}
@@ -601,7 +611,9 @@ for(const gx of[-74,-64,-54,-44]){boxM(new THREE.MeshStandardMaterial({color:0x1
 {const efT=tex(1024,64,(c,w,h)=>{c.clearRect(0,0,w,h);c.fillStyle='#ffffff';c.font='700 46px "Barlow Condensed",Arial Narrow,Arial';c.textAlign='center';c.textBaseline='middle';c.fillText('ESTUDIOS GENERALES',w/2,h/2+2)});const efN=new THREE.Mesh(new THREE.PlaneGeometry(44,1),new THREE.MeshBasicMaterial({map:efT,transparent:true}));efN.position.set(-59.5,4.95,-5.85);efN.rotation.y=Math.PI;scene.add(efN)}
 boxM(S(0x1646a0,.4),-82.4,-36.6,0,.5,-5.8,-5.4);box(0xb9bfc5,-60,-56,5.5,6.15,-2,2);
 
+moveZone(__zAnexo,-43.5,16);                                 /* plano: en fila con el pabellón, a su oeste (con 2 m de paso hasta su escalera exterior) */
 /* ── ESCUELA DE ARTES GRÁFICAS (sur) ──────────────────────── */
+const __zGraf=scene.children.length;
 const graficasTex=tex(2048,768,(c,w,h)=>{c.fillStyle='#dfe3e6';c.fillRect(0,0,w,h);noise(c,w,h,700,.10,140,225);
   /* 4 plantas con cintas de ventanas y parapetos azules */
   for(let f=0;f<4;f++){const y=560-f*150;
@@ -626,35 +638,67 @@ box(0xc9ced4,-60,-52,15.3,16.1,32,38);box(0xc9ced4,-20,-13.5,15.3,16,40,45);
 for(let x=-80;x<24;x+=6)box(0x9aa1a8,x-.05,x+.05,15.3,16.15,49.6,50);
 box(0xe8b400,-88.4,26.4,.1,.6,25.2,25.6);
 
+moveZone(__zGraf,-34,4);                                     /* plano: al sur de la fila pabellón/anexo */
 /* ── PALMERAS DEL BORDE SUR + TORRES A/B/C (diagrid) ─────── */
 palm(-13,73,1.0);palm(2,73.5,1.1);palm(17,73,.95);palm(-6,81,1.15);palm(10,81,1.0);palm(24,80.5,.9);
-const diagridTex=tex(512,1024,(c,w,h)=>{c.fillStyle='#141a24';c.fillRect(0,0,w,h);
-  for(let y=0;y<h;y+=62){c.fillStyle='rgba(255,255,255,.16)';c.fillRect(0,y,w,5);c.fillStyle='rgba(0,0,0,.5)';c.fillRect(0,y+5,w,3)}
-  c.strokeStyle='#7d8898';c.lineWidth=16;
-  for(let i=-3;i<8;i++){c.beginPath();c.moveTo(i*128,0);c.lineTo(i*128+256,h);c.stroke();c.beginPath();c.moveTo(i*128+256,0);c.lineTo(i*128,h);c.stroke()}
-  c.strokeStyle='#39414d';c.lineWidth=7;
-  for(let i=-3;i<8;i++){c.beginPath();c.moveTo(i*128+3,0);c.lineTo(i*128+256+3,h);c.stroke();c.beginPath();c.moveTo(i*128+256+3,0);c.lineTo(i*128+3,h);c.stroke()}});
-diagridTex.wrapS=diagridTex.wrapT=THREE.RepeatWrapping;
-const diagridGlow=tex(512,1024,(c,w,h)=>{c.fillStyle='#000';c.fillRect(0,0,w,h);
-  for(let y=20;y<h;y+=62)for(let x=14;x<w;x+=42){if(Math.random()<.34){c.fillStyle=Math.random()<.85?'#ffd694':'#a8d8ff';c.fillRect(x,y,26,20)}}});
-diagridGlow.wrapS=diagridGlow.wrapT=THREE.RepeatWrapping;
-const diagridMats=[];const diagridMat=(rep)=>{const t=diagridTex.clone();t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rep,rep*2);t.needsUpdate=true;
-  const gl=diagridGlow.clone();gl.wrapS=gl.wrapT=THREE.RepeatWrapping;gl.repeat.set(rep,rep*2);gl.needsUpdate=true;
-  return new THREE.MeshStandardMaterial({map:t,emissive:0xffffff,emissiveMap:gl,emissiveIntensity:.9,roughness:.5,metalness:.18,envMapIntensity:.32})};
-const towerHex=tex(256,256,(c,w,h)=>{c.clearRect(0,0,w,h);logo(c,128,128,92,'#2f6df0')});
-function diagridTower(cx,cz,h,seed){
-  const _dm=diagridMat(2.4);diagridMats.push(_dm);const body=new THREE.Mesh(new THREE.BoxGeometry(23,h,23),_dm);body.position.set(cx,h/2,cz);body.rotation.y=seed;body.castShadow=body.receiveShadow=true;scene.add(body);
-  for(const [dx,dz] of [[-11.2,-11.2],[11.2,-11.2],[-11.2,11.2],[11.2,11.2]])box(0x232a35,cx+dx-1,cx+dx+1,0,h+1.2,cz+dz-1,cz+dz+1);
-  box(0x1b222e,cx-12,cx+12,h,h+2.2,cz-12,cz+12);                       /* ático técnico */
-  box(0x10151d,cx-6.5,cx+6.5,h+2.2,h+5.4,cz-6.5,cz+6.5);
-  cylM(S(0x30363f,.5),.14,.14,7,cx-8,h+3,cz-8,6);cylM(S(0x30363f,.5),.14,.14,9.5,cx+7,h+4,cz+9,6);
-  const hexF=new THREE.Mesh(new THREE.PlaneGeometry(7,7),new THREE.MeshBasicMaterial({map:towerHex,transparent:true}));
-  hexF.position.set(cx,h-6.5,cz-11.56);scene.add(hexF);
-  const hexB=hexF.clone();hexB.position.z=cz+11.56;hexB.rotation.y=Math.PI;scene.add(hexB);
-  box(0x0e2a5e,cx-13,cx+13,0,2.4,cz-13,cz+13);                         /* basamento oscuro */
-  const lobby=new THREE.Mesh(new THREE.PlaneGeometry(10,2.2),new THREE.MeshStandardMaterial({color:0x0b0e14,emissive:0xffd9a0,emissiveIntensity:.5,roughness:.3,metalness:.6,envMapIntensity:.9}));
-  lobby.position.set(cx,1.3,cz-13.06);scene.add(lobby)}
-diagridTower(36,87,44,.04);diagridTower(76,87,52,-.03);diagridTower(114,87,40,.02);
+/* Réplica de la torre SENATI de las fotos: volumen de concreto gris oscuro, una columna vertical ancha (con el
+   logo hexagonal y la palabra SENATI) y otra delgada que sobresalen por encima de la azotea, fachada de vidrio
+   con arriostres en X entre losas claras que salen del plano, y una corona abierta de vigas en la azotea.
+   Las caras laterales son de concreto liso con ranuras verticales. */
+const towerConcTex=tex(256,256,(c,w,h)=>{c.fillStyle='#6d6c6a';c.fillRect(0,0,w,h);noise(c,w,h,160,.045,80,125);
+  c.fillStyle='rgba(0,0,0,.22)';c.fillRect(0,0,3,h);c.fillStyle='rgba(255,255,255,.07)';c.fillRect(3,0,2,h)});   /* ranura vertical cada 256 px */
+towerConcTex.wrapS=towerConcTex.wrapT=THREE.RepeatWrapping;
+/* un "tramo" = 3 vanos de 5 m × 1 piso (3.9 m): vidrio, cruz de acero y losa clara en la base */
+const towerGlassTex=tex(768,200,(c,w,h)=>{
+  const gr=c.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#2b3a4b');gr.addColorStop(1,'#475a70');c.fillStyle=gr;c.fillRect(0,0,w,h);
+  for(let i=0;i<7;i++){c.fillStyle='rgba(150,195,235,'+(.05+Math.random()*.07)+')';c.fillRect(Math.random()*w,0,16+Math.random()*60,h)}
+  const bw=w/3,band=22,hb=h-band;
+  for(let b=0;b<3;b++){const x0=b*bw;
+   for(const [ax,ay,bx,by] of [[x0,0,x0+bw,hb],[x0+bw,0,x0,hb]]){
+    c.strokeStyle='#161d29';c.lineWidth=25;c.beginPath();c.moveTo(ax,ay);c.lineTo(bx,by);c.stroke();
+    c.strokeStyle='#37465f';c.lineWidth=19;c.beginPath();c.moveTo(ax,ay);c.lineTo(bx,by);c.stroke();
+    c.strokeStyle='#9bb0cf';c.lineWidth=3;c.beginPath();c.moveTo(ax-4,ay);c.lineTo(bx-4,by);c.stroke()}
+   c.fillStyle='#2b384f';c.fillRect(x0-4,0,8,hb)}
+  c.fillStyle='#6f757e';c.fillRect(0,hb,w,band);c.fillStyle='#c3c7cd';c.fillRect(0,hb+3,w,band-8)});
+towerGlassTex.wrapS=towerGlassTex.wrapT=THREE.RepeatWrapping;
+const towerGlowTex=tex(768,200,(c,w,h)=>{c.fillStyle='#000';c.fillRect(0,0,w,h);const bw=w/3;
+  for(let b=0;b<3;b++){const x0=b*bw;for(const [x,y,ww,hh] of [[x0+10,64,46,62],[x0+bw-56,64,46,62],[x0+bw/2-22,10,44,38]])
+   if(Math.random()<.45){c.fillStyle=Math.random()<.85?'#ffd694':'#a8d8ff';c.fillRect(x,y,ww,hh)}}});
+towerGlowTex.wrapS=towerGlowTex.wrapT=THREE.RepeatWrapping;
+const towerLogoTex=tex(256,320,(c,w,h)=>{c.clearRect(0,0,w,h);logo(c,128,112,86,'#3b78ff');
+  c.fillStyle='#4f86ff';c.font='bold 54px Arial,sans-serif';c.textAlign='center';c.fillText('SENATI',128,282)});
+const diagridMats=[];                                               /* materiales de vidrio: de noche se encienden (ver diagridEvening) */
+function diagridTower(cx,cz,h){
+  const BASE=2.4,N=Math.max(4,Math.round((h-BASE)/3.9)),bandH=(h-BASE)/N;
+  const conc=towerConcTex.clone();conc.wrapS=conc.wrapT=THREE.RepeatWrapping;conc.repeat.set(2.5,h/22);conc.needsUpdate=true;
+  const concM=new THREE.MeshStandardMaterial({map:conc,roughness:.92,metalness:.04,envMapIntensity:.2});
+  const gt=towerGlassTex.clone(),gl=towerGlowTex.clone();for(const t of[gt,gl]){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(1,N);t.needsUpdate=true}
+  const glassM=new THREE.MeshStandardMaterial({map:gt,emissive:0xffffff,emissiveMap:gl,emissiveIntensity:0,roughness:.3,metalness:.5,envMapIntensity:.8});diagridMats.push(glassM);
+  const mesh=(geo,mat,x,y,z)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;scene.add(m);return m};
+  /* cuerpo de concreto + columnas altas a lo largo de todo el fondo (ancha a la izquierda, delgada a la derecha) */
+  mesh(new THREE.BoxGeometry(23,h,23),concM,cx,h/2,cz);
+  mesh(new THREE.BoxGeometry(6,h+4,24.8),concM,cx-8.5,(h+4)/2,cz);
+  mesh(new THREE.BoxGeometry(2,h+2.5,24.8),concM,cx+10.5,(h+2.5)/2,cz);
+  /* fachada de vidrio con cruces: una a cada lado (norte y sur), entre las dos columnas */
+  const GW=15,GX=cx+2;
+  for(const sg of[-1,1]){const gp=new THREE.Mesh(new THREE.PlaneGeometry(GW,h-BASE),glassM);gp.position.set(GX,BASE+(h-BASE)/2,cz+sg*11.52);if(sg<0)gp.rotation.y=Math.PI;scene.add(gp)}
+  /* losas claras que sobresalen del vidrio, una por piso (InstancedMesh: una sola llamada de dibujo) */
+  const sl=new THREE.InstancedMesh(new THREE.BoxGeometry(GW,.42,.9),new THREE.MeshStandardMaterial({color:0xb0b4ba,roughness:.6,metalness:.05}),(N+1)*2),m4=new THREE.Matrix4();let k=0;
+  for(let i=0;i<=N;i++)for(const sg of[-1,1]){m4.makeTranslation(GX,i<N?BASE+i*bandH+.21:h-.21,cz+sg*11.95);sl.setMatrixAt(k++,m4)}
+  sl.castShadow=sl.receiveShadow=true;sl.frustumCulled=false;scene.add(sl);
+  /* corona abierta de la azotea: losa, vigas claras, pilares y cuarto técnico */
+    box(0x7d8189,cx-5.5,cx+9.5,h,h+.35,cz-11.5,cz+11.5);
+  for(const sg of[-1,1])box(0xb4b8be,cx-5.5,cx+9.5,h+2.7,h+3.3,cz+sg*11.7-.4,cz+sg*11.7+.4);
+  for(const px of[-3.5,.5,4.5,8.2])for(const sg of[-1,1])box(0xb4b8be,cx+px-.25,cx+px+.25,h+.35,h+2.7,cz+sg*11.7-.25,cz+sg*11.7+.25);
+  box(0x2b2e34,cx-3,cx+5,h+.35,h+3.1,cz-3.5,cz+3.5);
+  cylM(S(0x30363f,.5),.14,.14,7,cx+3,h+4.2,cz-1,6);cylM(S(0x30363f,.5),.14,.14,9.5,cx+7,h+5,cz+2,6);
+  /* logo hexagonal + SENATI en la columna ancha, en ambas caras */
+  for(const sg of[-1,1]){const lg=new THREE.Mesh(new THREE.PlaneGeometry(4.6,5.75),new THREE.MeshBasicMaterial({map:towerLogoTex,transparent:true}));
+   lg.position.set(cx-8.5,h-2.6,cz+sg*12.42);if(sg<0)lg.rotation.y=Math.PI;scene.add(lg)}
+  box(0x2c2f35,cx-13,cx+13,0,BASE,cz-13,cz+13);                          /* basamento oscuro */
+  const lobby=new THREE.Mesh(new THREE.PlaneGeometry(11,2.1),new THREE.MeshStandardMaterial({color:0x0b0e14,emissive:0xffd9a0,emissiveIntensity:.5,roughness:.3,metalness:.6,envMapIntensity:.9}));
+  lobby.position.set(GX,1.3,cz-13.06);scene.add(lobby)}
+diagridTower(36,87,44);diagridTower(76,87,52);diagridTower(114,87,40);
 obst(24.5,47.5,75,99);   /* Torre A */
 obst(64.5,87.5,75,99);   /* Torre B */
 obst(102.5,125.5,75,99); /* Torre C */
